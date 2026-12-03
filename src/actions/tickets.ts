@@ -6,6 +6,7 @@ import { calculatePriority } from '@/lib/priority'
 import type { NewTicketFormData, AdminUpdateTicketData, TicketStatus } from '@/lib/types'
 import { TICKET_TRANSITIONS } from '@/lib/types'
 import { createAdminNotification } from '@/actions/admin-notifications'
+import { validarFechaReporte } from '@/lib/fecha-reporte'
 
 // ─── Crear ticket ─────────────────────────────────────────
 
@@ -17,6 +18,9 @@ export async function createTicket(data: NewTicketFormData) {
   // Subcategoría opcional: "Impresoras" y "Accesos / Permisos" no tienen.
   // Se exige solo si la categoría tiene alguna (migración 022).
   const subcategoryId = data.subcategory_id || null
+
+  const fechaErr = validarFechaReporte(data.fecha_reporte)
+  if (fechaErr) return { error: fechaErr }
 
   // Queries independientes — ejecutar en paralelo.
   // El perfil trae también nombre/email para las notificaciones de abajo
@@ -48,6 +52,7 @@ export async function createTicket(data: NewTicketFormData) {
       blocking_level:   data.blocking_level,
       affected_scope:   data.affected_scope,
       has_workaround:   data.has_workaround,
+      fecha_reporte:    data.fecha_reporte,
       priority,
       priority_score:   score,
       status:           'abierto',

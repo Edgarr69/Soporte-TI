@@ -11,7 +11,7 @@ import {
   STATUS_LABELS, STATUS_COLORS, PRIORITY_LABELS, PRIORITY_COLORS,
   type TicketStatus, type Priority,
 } from '@/lib/types'
-import { formatDateTime, formatRelative, minutesToHuman, cn } from '@/lib/utils'
+import { formatDate, formatDateTime, formatRelative, minutesToHuman, cn } from '@/lib/utils'
 import { addComment } from '@/actions/tickets'
 import { createClient } from '@/lib/supabase/client'
 import { onBroadcast } from '@/lib/realtime'
@@ -48,7 +48,7 @@ export function TicketDetail({ ticket, history, comments, currentUserId, current
     id: string; folio: string; status: TicketStatus; priority: Priority
     description: string; is_reopened: boolean; reopen_count: number
     blocking_level: string; affected_scope: string; has_workaround: boolean
-    created_at: string; first_response_at: string | null
+    created_at: string; first_response_at: string | null; fecha_reporte?: string | null
     resolved_at: string | null; closed_at: string | null
     first_response_time_minutes: number | null; resolution_time_minutes: number | null
     visible_resolution_summary: string | null
@@ -183,6 +183,7 @@ export function TicketDetail({ ticket, history, comments, currentUserId, current
             </CardHeader>
             <CardContent className="pt-0">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <DateItem icon={<Calendar className="h-3.5 w-3.5" />}     label="Fecha del problema" value={formatDate(t.fecha_reporte ?? t.created_at)} />
                 <DateItem icon={<Calendar className="h-3.5 w-3.5" />}     label="Creado"           value={formatDateTime(t.created_at)} />
                 <DateItem icon={<Clock className="h-3.5 w-3.5" />}        label="Primera atención" value={t.first_response_at ? formatDateTime(t.first_response_at) : '—'} />
                 <DateItem icon={<CheckCircle2 className="h-3.5 w-3.5" />} label="Resuelto"         value={t.resolved_at ? formatDateTime(t.resolved_at) : '—'} />

@@ -21,7 +21,7 @@ import {
   NIVELES_RIESGO, NIVEL_RIESGO_LABELS, NIVEL_RIESGO_COLORS,
   type SeguridadStatus, type NivelRiesgo,
 } from '@/lib/types'
-import { cn, formatDateTime, minutesToHuman } from '@/lib/utils'
+import { cn, formatDate, formatDateTime, minutesToHuman } from '@/lib/utils'
 import { ChevronLeft, Search, Play, Check, X, RotateCcw, Upload, Loader2, Save } from 'lucide-react'
 import {
   changeSeguridadStatus, addSeguridadComment, updateSeguridadAtencion,
@@ -47,6 +47,7 @@ interface TicketData {
   first_response_minutes: number | null
   resolution_time_minutes: number | null
   created_at: string
+  fecha_reporte?: string | null
   user: { full_name: string | null; email: string } | null
 }
 
@@ -215,7 +216,7 @@ export function AdminSeguridadDetail({
               {ticket.category_name_snapshot ?? 'Reporte de seguridad'}
             </h1>
             <p className="text-sm text-zinc-500">
-              {ticket.user?.full_name ?? ticket.user?.email ?? '—'} · {formatDateTime(ticket.created_at)}
+              {ticket.user?.full_name ?? ticket.user?.email ?? '—'} · {formatDateTime(ticket.created_at)} · Ocurrió: {formatDate(ticket.fecha_reporte ?? ticket.created_at)}
             </p>
           </div>
 

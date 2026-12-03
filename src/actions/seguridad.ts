@@ -8,6 +8,7 @@ import type { NivelRiesgo, SeguridadStatus } from '@/lib/types'
 import { NIVELES_RIESGO, NIVEL_RIESGO_LABELS, SEGURIDAD_TRANSITIONS } from '@/lib/types'
 import { createAdminNotification } from '@/actions/admin-notifications'
 import { departmentLabel } from '@/lib/utils'
+import { validarFechaReporte } from '@/lib/fecha-reporte'
 
 const ADMIN_ROLES = ['admin_seguridad', 'super_admin']
 const BUCKET      = 'seguridad-docs'
@@ -59,6 +60,10 @@ export async function createSeguridadReport(formData: FormData) {
   const ubicacion    = ((formData.get('ubicacion') as string) ?? '').trim()
   const descripcion  = ((formData.get('descripcion') as string) ?? '').trim()
   const photoFile    = formData.get('photo') as File | null
+  const fecha_reporte = (formData.get('fecha_reporte') as string) || ''
+
+  const fechaErr = validarFechaReporte(fecha_reporte)
+  if (fechaErr) return { error: fechaErr }
 
   if (!NIVELES_RIESGO.includes(nivelRaw as NivelRiesgo)) return { error: 'Nivel de riesgo no válido' }
   const nivel_riesgo = nivelRaw as NivelRiesgo
@@ -99,6 +104,7 @@ export async function createSeguridadReport(formData: FormData) {
       nivel_riesgo,
       ubicacion,
       descripcion,
+      fecha_reporte,
       status:                   'pendiente',
     })
     .select('id, folio')

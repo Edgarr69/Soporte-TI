@@ -14,6 +14,8 @@ import { Loader2, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { type Profile } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { Input } from '@/components/ui/input'
+import { MAX_DIAS_ATRAS, todayISO, minFechaISO } from '@/lib/fecha-reporte'
 
 interface Category { id: string; name: string }
 interface Subcategory { id: string; category_id: string; name: string }
@@ -46,6 +48,7 @@ export function NewTicketForm({ categories, subcategories, profile }: Props) {
   const [scope,         setScope]         = useState<'single' | 'multiple' | ''>('')
   const [workaround,    setWorkaround]    = useState<'yes' | 'no' | ''>('')
   const [loading,       setLoading]       = useState(false)
+  const [fechaReporte,  setFechaReporte]  = useState(todayISO())
 
   // Subcategorías filtradas según categoría
   const filteredSubs = useMemo(
@@ -66,6 +69,8 @@ export function NewTicketForm({ categories, subcategories, profile }: Props) {
     !blocking                                && { field: 'select-bloqueo',      label: 'si te impide trabajar' },
     !scope                                   && { field: 'select-alcance',      label: 'a quién afecta' },
     !workaround                              && { field: 'select-alternativa',  label: 'si tienes alternativa' },
+    (!fechaReporte || fechaReporte < minFechaISO() || fechaReporte > todayISO())
+                                             && { field: 'fecha-reporte',       label: `la fecha (hasta ${MAX_DIAS_ATRAS} días atrás)` },
   ].filter(Boolean) as { field: string; label: string }[]
 
   async function handleSubmit(e: React.FormEvent) {
@@ -87,6 +92,7 @@ export function NewTicketForm({ categories, subcategories, profile }: Props) {
       blocking_level: blocking as 'total' | 'partial' | 'none',
       affected_scope: scope as 'single' | 'multiple',
       has_workaround: workaround === 'yes',
+      fecha_reporte:  fechaReporte,
     })
 
     if (result.error) {
@@ -125,6 +131,20 @@ export function NewTicketForm({ categories, subcategories, profile }: Props) {
           <CardTitle className="text-sm">Tipo de problema</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 pt-0">
+          <div className="space-y-1.5">
+            <Label htmlFor="fecha-reporte">Fecha del problema *</Label>
+            <Input
+              id="fecha-reporte"
+              type="date"
+              value={fechaReporte}
+              min={minFechaISO()}
+              max={todayISO()}
+              onChange={(e) => setFechaReporte(e.target.value)}
+              disabled={loading}
+              className="w-full sm:w-56"
+            />
+            <p className="text-xs text-zinc-400">Puedes registrar problemas de hasta {MAX_DIAS_ATRAS} días atrás.</p>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="select-categoria">Categoría *</Label>
             <Select

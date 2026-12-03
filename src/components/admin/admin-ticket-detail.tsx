@@ -29,7 +29,7 @@ import {
   TICKET_TRANSITIONS,
   type TicketStatus, type Priority,
 } from '@/lib/types'
-import { formatDateTime, formatRelative, minutesToHuman, cn } from '@/lib/utils'
+import { formatDate, formatDateTime, formatRelative, minutesToHuman, cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
 
@@ -51,7 +51,7 @@ export function AdminTicketDetail({ ticket: initialTicket, history, comments: in
     id: string; folio: string; status: TicketStatus; priority: Priority
     description: string; is_reopened: boolean; reopen_count: number
     blocking_level: string; affected_scope: string; has_workaround: boolean
-    created_at: string; first_response_at: string | null
+    created_at: string; first_response_at: string | null; fecha_reporte?: string | null
     resolved_at: string | null; closed_at: string | null; reopened_at: string | null
     first_response_time_minutes: number | null; resolution_time_minutes: number | null
     resolution_summary: string | null
@@ -220,6 +220,7 @@ export function AdminTicketDetail({ ticket: initialTicket, history, comments: in
             <CardHeader className="pb-3"><CardTitle className="text-sm">Fechas y tiempos</CardTitle></CardHeader>
             <CardContent className="pt-0">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                <DateItem label="Fecha del problema" value={formatDate(t.fecha_reporte ?? t.created_at)} />
                 <DateItem label="Creado"           value={formatDateTime(t.created_at)} />
                 <DateItem label="Primera atención" value={t.first_response_at ? formatDateTime(t.first_response_at) : '—'} />
                 <DateItem label="Resuelto"         value={t.resolved_at ? formatDateTime(t.resolved_at) : '—'} />

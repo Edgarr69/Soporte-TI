@@ -13,6 +13,7 @@ import { Loader2, Wrench, ImagePlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { compressImage } from '@/lib/image-compress'
 import type { MaintenanceType } from '@/lib/types'
+import { MAX_DIAS_ATRAS, todayISO, minFechaISO } from '@/lib/fecha-reporte'
 
 interface Props {
   tipo: MaintenanceType
@@ -94,9 +95,8 @@ export function MaintenanceForm({ tipo, profile, departments, areas, categories 
       return
     }
 
-    const today = new Date().toISOString().split('T')[0]
-    if (fechaSolicitud < today) {
-      toast.error('La fecha de solicitud no puede ser anterior a hoy.')
+    if (fechaSolicitud < minFechaISO()) {
+      toast.error(`La fecha de solicitud no puede ser de hace más de ${MAX_DIAS_ATRAS} días.`)
       return
     }
     setLoading(true)
@@ -209,7 +209,7 @@ export function MaintenanceForm({ tipo, profile, departments, areas, categories 
                 id="fechaSolicitud"
                 type="date"
                 value={fechaSolicitud}
-                min={todayISO()}
+                min={minFechaISO()}
                 onChange={(e) => setFechaSolicitud(e.target.value)}
                 disabled={loading}
                 required
@@ -340,6 +340,3 @@ export function MaintenanceForm({ tipo, profile, departments, areas, categories 
   )
 }
 
-function todayISO() {
-  return new Date().toISOString().split('T')[0]
-}

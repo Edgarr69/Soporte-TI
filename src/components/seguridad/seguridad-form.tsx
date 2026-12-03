@@ -13,6 +13,7 @@ import { Loader2, ShieldAlert, ImagePlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { compressImage } from '@/lib/image-compress'
+import { MAX_DIAS_ATRAS, todayISO, minFechaISO } from '@/lib/fecha-reporte'
 import {
   NIVELES_RIESGO, NIVEL_RIESGO_LABELS, NIVEL_RIESGO_DESCRIPTIONS,
   type NivelRiesgo,
@@ -44,6 +45,7 @@ export function SeguridadForm({ departmentName, areas, categories }: Props) {
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [compressing, setCompressing] = useState(false)
+  const [fechaReporte, setFechaReporte] = useState(todayISO())
 
   async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target
@@ -70,6 +72,8 @@ export function SeguridadForm({ departmentName, areas, categories }: Props) {
   // El botón ya no se desactiva: se dice exactamente qué falta y se lleva al
   // primer campo pendiente (en el celular no se veía qué faltaba)
   const missing = [
+    (!fechaReporte || fechaReporte < minFechaISO() || fechaReporte > todayISO())
+                                   && ['seg-fecha',     `la fecha (hasta ${MAX_DIAS_ATRAS} días atrás)`],
     !catId                         && ['seg-cat',       'la categoría'],
     !areaId                        && ['seg-area',      'el área'],
     ubicacion.trim().length < 3    && ['seg-ubicacion', 'la ubicación (mínimo 3 caracteres)'],
@@ -96,6 +100,7 @@ export function SeguridadForm({ departmentName, areas, categories }: Props) {
     fd.set('nivel_riesgo', riesgo)
     fd.set('ubicacion',    ubicacion.trim())
     fd.set('descripcion',  descripcion.trim())
+    fd.set('fecha_reporte', fechaReporte)
     if (photoFile) fd.set('photo', photoFile)
 
     const result = await createSeguridadReport(fd)
@@ -117,6 +122,20 @@ export function SeguridadForm({ departmentName, areas, categories }: Props) {
           <CardTitle className="text-base">¿Qué quieres reportar?</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="seg-fecha">Fecha en que ocurrió *</Label>
+            <Input
+              id="seg-fecha"
+              type="date"
+              value={fechaReporte}
+              min={minFechaISO()}
+              max={todayISO()}
+              onChange={(e) => setFechaReporte(e.target.value)}
+              disabled={loading}
+              className="w-full sm:w-56"
+            />
+            <p className="text-xs text-zinc-400">Puedes reportar situaciones de hasta {MAX_DIAS_ATRAS} días atrás.</p>
+          </div>
           <div className="space-y-1.5">
             <Label htmlFor="seg-cat">Categoría *</Label>
             <Select value={catId} onValueChange={(v) => v && setCatId(v)} disabled={loading}>

@@ -207,6 +207,7 @@ export interface NewTicketFormData {
   blocking_level: BlockingLevel
   affected_scope: AffectedScope
   has_workaround: boolean
+  fecha_reporte: string           // YYYY-MM-DD, hasta 15 días atrás
   files?: File[]
 }
 

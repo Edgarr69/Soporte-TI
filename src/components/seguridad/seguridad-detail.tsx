@@ -15,7 +15,7 @@ import {
   NIVEL_RIESGO_LABELS, NIVEL_RIESGO_COLORS,
   type SeguridadStatus, type NivelRiesgo,
 } from '@/lib/types'
-import { formatDateTime, cn } from '@/lib/utils'
+import { formatDate, formatDateTime, cn } from '@/lib/utils'
 import { ArrowLeft, AlertTriangle, FileText, ShieldCheck } from 'lucide-react'
 import { addSeguridadComment, cancelSeguridadReport } from '@/actions/seguridad'
 import { createClient } from '@/lib/supabase/client'
@@ -62,6 +62,7 @@ interface Props {
     acciones_correctivas: string | null
     cancel_reason: string | null
     created_at: string
+    fecha_reporte?: string | null
     mant_request_status?: string | null
     resolved_by_mantenimiento?: boolean
   }
@@ -230,6 +231,7 @@ export function SeguridadDetail({
                 <InfoItem label="Departamento" value={ticket.department_name_snapshot ?? '—'} />
                 <InfoItem label="Área"         value={ticket.area_name_snapshot ?? '—'} />
                 <InfoItem label="Ubicación"    value={ticket.ubicacion} />
+                <InfoItem label="Ocurrió"      value={formatDate(ticket.fecha_reporte ?? ticket.created_at)} />
                 <InfoItem label="Reportado"    value={formatDateTime(ticket.created_at)} />
               </div>
               {evidencias.length > 0 && (

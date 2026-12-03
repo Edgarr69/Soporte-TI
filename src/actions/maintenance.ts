@@ -7,6 +7,7 @@ import type { MaintenanceStatus, MaintenanceType } from '@/lib/types'
 import { MAINTENANCE_TRANSITIONS } from '@/lib/types'
 import { createAdminNotification } from '@/actions/admin-notifications'
 import { syncSeguridadFromMaintenance } from '@/lib/seguridad-sync'
+import { MAX_DIAS_ATRAS, minFechaISO } from '@/lib/fecha-reporte'
 import { renderToBuffer } from '@react-pdf/renderer'
 import { MaintenancePdfDocument } from '@/components/mantenimiento/maintenance-pdf-template'
 import React from 'react'
@@ -80,9 +81,9 @@ export async function createMaintenanceTicket(formData: FormData) {
   if (descripcion.length > 5000) return { error: 'La descripción no puede superar 5000 caracteres' }
 
   // Validar fechas — usar zona horaria de México para que el corte sea medianoche local
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())
-  if (fecha_solicitud < today)
-    return { error: 'La fecha de solicitud no puede ser anterior a hoy.' }
+  // Se permite registrar solicitudes con fecha de hasta 15 días atrás
+  if (!fecha_solicitud || fecha_solicitud < minFechaISO())
+    return { error: `La fecha de solicitud no puede ser de hace más de ${MAX_DIAS_ATRAS} días.` }
   if (fecha_termino_estimada && fecha_termino_estimada < fecha_solicitud)
     return { error: 'La fecha de término no puede ser anterior a la fecha de solicitud.' }
 
