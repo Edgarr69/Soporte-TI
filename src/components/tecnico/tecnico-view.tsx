@@ -1,5 +1,6 @@
 'use client'
 
+import { greetingForNow } from '@/lib/greeting'
 import Link from 'next/link'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -44,8 +45,7 @@ interface Props {
 }
 
 export function TecnicoView({ active, history, technicianName }: Props) {
-  const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const greeting = greetingForNow()
   const firstName = technicianName.split(' ')[0] || 'técnico'
 
   return (

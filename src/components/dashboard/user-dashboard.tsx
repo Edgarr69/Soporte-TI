@@ -1,3 +1,4 @@
+import { greetingForNow } from '@/lib/greeting'
 import Link from 'next/link'
 import { Wrench, Monitor, HardHat, ArrowRight, ShieldAlert } from 'lucide-react'
 import type { ProfileExtended } from '@/lib/types'
@@ -8,8 +9,7 @@ export function DashboardHero({
 }: {
   profile: ProfileExtended & { department?: { name: string; allowed_ticket_types?: string[] | null } }
 }) {
-  const hour = new Date().getHours()
-  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const greeting = greetingForNow()
   const firstName = profile.full_name?.split(' ')[0] ?? 'usuario'
   const dept = profile.department?.name
   const allowedTypes = profile.department?.allowed_ticket_types ?? ['general', 'maquinaria']
