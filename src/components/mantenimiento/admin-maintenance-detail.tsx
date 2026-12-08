@@ -18,8 +18,8 @@ import {
   type MaintenanceStatus, type MaintenanceType,
 } from '@/lib/types'
 import { cn, formatDate } from '@/lib/utils'
-import { ChevronLeft, FileText, CheckCircle2, UserCheck, Play, Check, X, Upload, Download, RefreshCw, RotateCcw, Trash2, Loader2 } from 'lucide-react'
-import { changeMaintenanceStatus, addMaintenanceComment, uploadEvidencia, regeneratePdf, reassignTecnico, deleteEvidencia } from '@/actions/maintenance'
+import { ChevronLeft, FileText, CheckCircle2, UserCheck, Play, Check, X, Upload, Download, RefreshCw, RotateCcw, Trash2, Loader2, CalendarDays } from 'lucide-react'
+import { changeMaintenanceStatus, addMaintenanceComment, uploadEvidencia, regeneratePdf, reassignTecnico, deleteEvidencia, updateFechaTermino } from '@/actions/maintenance'
 import { createClient } from '@/lib/supabase/client'
 import { onBroadcast } from '@/lib/realtime'
 import { toast } from 'sonner'
@@ -144,6 +144,11 @@ export function AdminMaintenanceDetail({
   const [reassignComment,    setReassignComment]    = useState('')
   const [reassigning,        setReassigning]        = useState(false)
 
+  // Cambiar fecha de término
+  const [showFecha,   setShowFecha]   = useState(false)
+  const [nuevaFecha,  setNuevaFecha]  = useState(ticket.fecha_termino_estimada ?? '')
+  const [savingFecha, setSavingFecha] = useState(false)
+
   // Upload / delete evidencia
   const [uploading,        setUploading]        = useState(false)
   const [generatingPdf,    setGeneratingPdf]    = useState(false)
@@ -214,6 +219,22 @@ export function AdminMaintenanceDetail({
     setShowReassign(false)
     setReassignComment('')
     toast.success('Técnico reasignado — regenera el PDF para actualizarlo')
+    router.refresh()
+  }
+
+  async function handleFechaTermino() {
+    if (!nuevaFecha) { toast.error('Selecciona una fecha'); return }
+    if (nuevaFecha < ticket.fecha_solicitud) {
+      toast.error('La fecha de término no puede ser anterior a la fecha de solicitud.')
+      return
+    }
+    setSavingFecha(true)
+    const r = await updateFechaTermino(ticket.id, nuevaFecha)
+    setSavingFecha(false)
+    if (r.error) { toast.error(r.error); return }
+    setShowFecha(false)
+    toast.success(r.pdfRegenerated ? 'Fecha actualizada y PDF regenerado' : 'Fecha de término actualizada')
+    if (r.pdfRegenerated) setPdfCacheBust(Date.now())
     router.refresh()
   }
 
@@ -345,6 +366,13 @@ export function AdminMaintenanceDetail({
                 onClick={() => setShowReassign(true)} disabled={transitioning}>
                 <UserCheck className="h-4 w-4 mr-2" />
                 Reasignar técnico
+              </Button>
+            )}
+            {(ticket.status === 'asignado' || ticket.status === 'en_proceso') && (
+              <Button size="default" variant="outline" className="w-full sm:w-auto border-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold px-5"
+                onClick={() => { setNuevaFecha(ticket.fecha_termino_estimada ?? ''); setShowFecha(true) }} disabled={transitioning}>
+                <CalendarDays className="h-4 w-4 mr-2" />
+                Cambiar fecha de término
               </Button>
             )}
           </div>
@@ -483,6 +511,36 @@ export function AdminMaintenanceDetail({
                 {reassigning ? 'Guardando…' : 'Confirmar reasignación'}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => { setShowReassign(false); setReassignTecnicoId(ticket.tecnico_id ?? '') }}>Cancelar</Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Fecha de término panel */}
+      {showFecha && (
+        <Card className="border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/30 dark:bg-indigo-950/10">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-indigo-700 dark:text-indigo-400">Cambiar fecha de término</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="space-y-1.5 sm:max-w-xs">
+              <Label htmlFor="nueva-fecha">Fecha de término</Label>
+              <Input
+                id="nueva-fecha"
+                type="date"
+                value={nuevaFecha}
+                min={ticket.fecha_solicitud}
+                onChange={(e) => setNuevaFecha(e.target.value)}
+              />
+            </div>
+            {pdfSistema && (
+              <p className="text-xs text-zinc-500">El PDF se regenerará automáticamente con la nueva fecha.</p>
+            )}
+            <div className="flex gap-2">
+              <Button size="sm" onClick={handleFechaTermino} disabled={savingFecha}>
+                {savingFecha ? 'Guardando…' : 'Guardar fecha'}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setShowFecha(false)}>Cancelar</Button>
             </div>
           </CardContent>
         </Card>

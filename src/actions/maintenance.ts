@@ -739,3 +739,71 @@ export async function reassignTecnico(
   revalidatePath(`/admin/mantenimiento/tickets/${ticketId}`)
   return {}
 }
+
+// ─── Cambiar fecha de término sin cambiar estado ──────────
+
+export async function updateFechaTermino(
+  ticketId: string,
+  fecha: string,
+): Promise<{ error?: string; pdfRegenerated?: boolean }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'No autenticado' }
+
+  const { data: profile } = await supabase.from('profiles').select('role, full_name, email').eq('id', user.id).single()
+  if (!profile || !['admin_mantenimiento', 'super_admin'].includes(profile.role))
+    return { error: 'Sin permiso' }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return { error: 'Fecha no válida' }
+
+  const { data: ticket } = await supabase
+    .from('maintenance_tickets')
+    .select('status, user_id, folio, fecha_solicitud, fecha_termino_estimada, pdf_path')
+    .eq('id', ticketId)
+    .single()
+  if (!ticket) return { error: 'Solicitud no encontrada' }
+
+  if (!['asignado', 'en_proceso'].includes(ticket.status))
+    return { error: 'Solo se puede cambiar la fecha en solicitudes asignadas o en proceso' }
+  if (ticket.fecha_solicitud && fecha < ticket.fecha_solicitud)
+    return { error: 'La fecha de término no puede ser anterior a la fecha de solicitud.' }
+  if (fecha === ticket.fecha_termino_estimada) return {}
+
+  const { error: updateErr } = await supabase
+    .from('maintenance_tickets')
+    .update({ fecha_termino_estimada: fecha })
+    .eq('id', ticketId)
+  if (updateErr) return { error: updateErr.message }
+
+  const [y, m, d] = fecha.split('-')
+  await supabase.from('maintenance_comments').insert({
+    ticket_id:   ticketId,
+    author_id:   user.id,
+    body:        `Fecha de término cambiada a ${d}/${m}/${y}`,
+    is_internal: true,
+  })
+
+  // Notificación al usuario (no bloqueante — la fecha ya fue guardada)
+  const adminName = profile.full_name ?? profile.email ?? 'El administrador'
+  const { error: notifErr } = await supabase.from('notifications').insert({
+    user_id:   ticket.user_id,
+    ticket_id: null,
+    type:      'status_changed',
+    module:    'mantenimiento',
+    title:     'Fecha de término actualizada',
+    body:      `${adminName} cambió la fecha de término de tu solicitud ${ticket.folio} al ${d}/${m}/${y}`,
+  })
+  if (notifErr) console.error('[updateFechaTermino] notificación falló:', notifErr.message)
+
+  // Si ya existe el PDF, regenerarlo para que muestre la nueva fecha
+  let pdfRegenerated = false
+  if (ticket.pdf_path) {
+    const r = await regeneratePdf(ticketId)
+    pdfRegenerated = !r.error
+  }
+
+  revalidatePath(`/admin/mantenimiento/tickets/${ticketId}`)
+  revalidatePath(`/mantenimiento/${ticketId}`)
+  revalidatePath('/tecnico')
+  return { pdfRegenerated }
+}
