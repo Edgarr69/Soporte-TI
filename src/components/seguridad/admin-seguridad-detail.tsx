@@ -229,7 +229,7 @@ export function AdminSeguridadDetail({
               </Button>
             )}
             {next.includes('en_proceso') && (
-              <Button className="w-full sm:w-auto bg-amber-600 hover:bg-amber-700 text-white font-semibold px-5"
+              <Button className="w-full sm:w-auto bg-cyan-600 hover:bg-cyan-700 text-white font-semibold px-5"
                 onClick={() => transition('en_proceso')} disabled={transitioning}>
                 {transitioning ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Play className="h-4 w-4 mr-2" />}
                 Iniciar atención

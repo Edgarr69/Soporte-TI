@@ -284,7 +284,7 @@ export const PRIORITY_LABELS: Record<Priority, string> = {
 
 export const STATUS_COLORS: Record<TicketStatus, string> = {
   abierto:    'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  en_proceso: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  en_proceso: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   en_espera:  'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300',
   resuelto:   'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
   cerrado:    'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
@@ -335,7 +335,7 @@ export const MAINTENANCE_STATUS_COLORS: Record<MaintenanceStatus, string> = {
   pendiente:  'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
   en_revision:'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
   asignado:   'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300',
-  en_proceso: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  en_proceso: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   terminado:  'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
   cancelado:  'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 }
@@ -604,7 +604,7 @@ export const SEGURIDAD_STATUS_LABELS: Record<SeguridadStatus, string> = {
 export const SEGURIDAD_STATUS_COLORS: Record<SeguridadStatus, string> = {
   pendiente:   'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
   en_revision: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
-  en_proceso:  'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  en_proceso:  'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-300',
   terminado:   'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
   cancelado:   'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400',
 }

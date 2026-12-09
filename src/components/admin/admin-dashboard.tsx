@@ -53,7 +53,7 @@ export function AdminDashboardView({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           <KpiCard label="Total tickets"   value={metrics.total}      icon={<Ticket className="h-4 w-4 text-zinc-500" />} />
           <KpiCard label="Abiertos"        value={metrics.abierto}    icon={<AlertTriangle className="h-4 w-4 text-blue-600" />}   valueColor="text-blue-600" />
-          <KpiCard label="En proceso"      value={metrics.en_proceso} icon={<Clock className="h-4 w-4 text-amber-600" />}          valueColor="text-amber-600" />
+          <KpiCard label="En proceso"      value={metrics.en_proceso} icon={<Clock className="h-4 w-4 text-cyan-600" />}          valueColor="text-cyan-600" />
           <KpiCard label="Reabiertos"      value={metrics.reabierto}  icon={<RotateCcw className="h-4 w-4 text-purple-600" />}     valueColor="text-purple-600" />
           <KpiCard label="Críticos"        value={metrics.critica}    icon={<AlertTriangle className="h-4 w-4 text-red-600" />}    valueColor="text-red-600" />
           <KpiCard label="Resueltos"       value={metrics.resuelto}   icon={<CheckCircle2 className="h-4 w-4 text-green-600" />}   valueColor="text-green-600" />

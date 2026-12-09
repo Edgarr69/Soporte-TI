@@ -249,7 +249,7 @@ export function GeneralOverview({
           emptyText="Sin tickets abiertos"
           segments={[
             { label: STATUS_LABELS.abierto,    value: sistemas.abierto,    bar: 'bg-blue-500'   },
-            { label: STATUS_LABELS.en_proceso, value: sistemas.en_proceso, bar: 'bg-amber-500'  },
+            { label: STATUS_LABELS.en_proceso, value: sistemas.en_proceso, bar: 'bg-cyan-500'   },
             { label: STATUS_LABELS.en_espera,  value: sistemas.en_espera,  bar: 'bg-orange-500' },
             { label: STATUS_LABELS.reabierto,  value: sistemas.reabierto,  bar: 'bg-purple-500' },
             { label: STATUS_LABELS.resuelto,   value: sistemas.resuelto,   bar: 'bg-green-500'  },
@@ -282,7 +282,7 @@ export function GeneralOverview({
             { label: MAINTENANCE_STATUS_LABELS.pendiente,   value: mantenimiento.pendiente,   bar: 'bg-yellow-500' },
             { label: MAINTENANCE_STATUS_LABELS.en_revision, value: mantenimiento.en_revision, bar: 'bg-blue-500'   },
             { label: MAINTENANCE_STATUS_LABELS.asignado,    value: mantenimiento.asignado,    bar: 'bg-indigo-500' },
-            { label: MAINTENANCE_STATUS_LABELS.en_proceso,  value: mantenimiento.en_proceso,  bar: 'bg-amber-500'  },
+            { label: MAINTENANCE_STATUS_LABELS.en_proceso,  value: mantenimiento.en_proceso,  bar: 'bg-cyan-500'   },
             { label: MAINTENANCE_STATUS_LABELS.terminado,   value: mantenimiento.terminado,   bar: 'bg-green-500'  },
             { label: MAINTENANCE_STATUS_LABELS.cancelado,   value: mantenimiento.cancelado,   bar: 'bg-zinc-400'   },
           ]}
@@ -309,7 +309,7 @@ export function GeneralOverview({
           segments={[
             { label: SEGURIDAD_STATUS_LABELS.pendiente,   value: seguridad.pendiente,   bar: 'bg-yellow-500' },
             { label: SEGURIDAD_STATUS_LABELS.en_revision, value: seguridad.en_revision, bar: 'bg-blue-500'   },
-            { label: SEGURIDAD_STATUS_LABELS.en_proceso,  value: seguridad.en_proceso,  bar: 'bg-amber-500'  },
+            { label: SEGURIDAD_STATUS_LABELS.en_proceso,  value: seguridad.en_proceso,  bar: 'bg-cyan-500'   },
             { label: SEGURIDAD_STATUS_LABELS.terminado,   value: seguridad.terminado,   bar: 'bg-green-500'  },
             { label: SEGURIDAD_STATUS_LABELS.cancelado,   value: seguridad.cancelado,   bar: 'bg-zinc-400'   },
           ]}

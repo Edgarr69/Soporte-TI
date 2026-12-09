@@ -277,7 +277,7 @@ export function AdminTicketDetail({ ticket: initialTicket, history, comments: in
                     newStatus === 'resuelto'   && 'bg-green-600 hover:bg-green-700 text-white',
                     newStatus === 'cerrado'    && 'bg-zinc-700 hover:bg-zinc-800 text-white',
                     newStatus === 'reabierto'  && 'bg-blue-600 hover:bg-blue-700 text-white',
-                    newStatus === 'en_proceso' && 'bg-amber-500 hover:bg-amber-600 text-white',
+                    newStatus === 'en_proceso' && 'bg-cyan-600 hover:bg-cyan-700 text-white',
                     newStatus === 'en_espera'  && 'bg-orange-500 hover:bg-orange-600 text-white',
                     !newStatus                 && 'opacity-50 cursor-not-allowed',
                   )}

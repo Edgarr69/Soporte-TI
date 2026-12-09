@@ -249,6 +249,7 @@ export interface MaintenancePdfData {
   servicio:               string
   descripcion:            string
   tecnico_nombre:         string | null
+  encargado_mantenimiento?: string | null  // responsable del depto. de Mantenimiento (seguimiento)
   created_at:             string
   logoSrc:                string | null
   photoUrl?:              string | null  // data URL o URL pública de la foto
@@ -355,7 +356,7 @@ export function MaintenancePdfDocument({ data }: { data: MaintenancePdfData }) {
                 {/* Encargado */}
                 <View style={{ paddingVertical: 3, paddingHorizontal: 5, flexDirection: 'row' }}>
                   <Text style={s.dataLabel}>Encargado del departamento:</Text>
-                  <Text style={s.dataValue} />
+                  <Text style={s.dataValue}>{data.encargado_mantenimiento ?? ''}</Text>
                 </View>
               </View>
 
@@ -408,7 +409,7 @@ export function MaintenancePdfDocument({ data }: { data: MaintenancePdfData }) {
               <View style={s.dataRowLast}>
                 <View style={{ flex: 1, paddingVertical: 3, paddingHorizontal: 5, flexDirection: 'row' }}>
                   <Text style={s.dataLabel}>Encargado del departamento:</Text>
-                  <Text style={s.dataValue} />
+                  <Text style={s.dataValue}>{data.encargado_mantenimiento ?? ''}</Text>
                 </View>
               </View>
             </View>

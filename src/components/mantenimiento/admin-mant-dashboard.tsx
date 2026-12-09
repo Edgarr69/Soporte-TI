@@ -32,9 +32,9 @@ interface Props {
 
 const STATUS_COLORS: Record<string, string> = {
   pendiente:   '#eab308',
-  en_revision: '#0ea5e9',
+  en_revision: '#3b82f6',
   asignado:    '#6366f1',
-  en_proceso:  '#f59e0b',
+  en_proceso:  '#06b6d4',
   terminado:   '#22c55e',
   cancelado:   '#ef4444',
 }

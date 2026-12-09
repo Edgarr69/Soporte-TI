@@ -633,6 +633,37 @@ export async function regeneratePdf(ticketId: string) {
     } catch { /* sin foto */ }
   }
 
+  // Encargado del depto. de Mantenimiento (sección "Seguimiento del Servicio"):
+  // 1) encargado default de Mantenimiento en Catálogos; 2) encargado del perfil de un admin_mantenimiento
+  let encargadoMantenimiento: string | null = null
+  const { data: mttoDept } = await serviceClient
+    .from('departments')
+    .select('id')
+    .ilike('name', 'mantenimiento')
+    .limit(1)
+    .maybeSingle()
+  if (mttoDept) {
+    const { data: mgr } = await serviceClient
+      .from('department_managers')
+      .select('manager_name')
+      .eq('department_id', mttoDept.id)
+      .eq('is_default', true)
+      .limit(1)
+      .maybeSingle()
+    encargadoMantenimiento = mgr?.manager_name?.trim() || null
+  }
+  if (!encargadoMantenimiento) {
+    const { data: adminMtto } = await serviceClient
+      .from('profiles')
+      .select('encargado_nombre')
+      .eq('role', 'admin_mantenimiento')
+      .not('encargado_nombre', 'is', null)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+    encargadoMantenimiento = adminMtto?.encargado_nombre?.trim() || null
+  }
+
   try {
     const pdfElement = React.createElement(MaintenancePdfDocument, {
       data: {
@@ -646,6 +677,7 @@ export async function regeneratePdf(ticketId: string) {
         servicio:               ticket.servicio ?? '',
         descripcion:            ticket.descripcion ?? '',
         tecnico_nombre:         ticket.tecnico_nombre_snapshot ?? null,
+        encargado_mantenimiento: encargadoMantenimiento,
         created_at:             ticket.created_at,
         logoSrc:                getLogoSrc(),
         photoUrl,
