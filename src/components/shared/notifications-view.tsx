@@ -7,7 +7,7 @@ import { onBroadcast } from '@/lib/realtime'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Bell, Check, ExternalLink } from 'lucide-react'
-import type { Notification, Role } from '@/lib/types'
+import type { Notification } from '@/lib/types'
 import { formatRelative, cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { NotifDetailModal, toNotifItem, type NotifItem } from '@/components/shared/notif-detail-modal'
@@ -15,10 +15,9 @@ import { NotifDetailModal, toNotifItem, type NotifItem } from '@/components/shar
 interface Props {
   initialNotifications: Notification[]
   userId: string
-  role: Role
 }
 
-export function NotificationsView({ initialNotifications, userId, role }: Props) {
+export function NotificationsView({ initialNotifications, userId }: Props) {
   const [supabase] = useState(() => createClient())
   const router     = useRouter()
   const [notifications, setNotifications] = useState(initialNotifications)
@@ -26,8 +25,8 @@ export function NotificationsView({ initialNotifications, userId, role }: Props)
   const [markingAll, setMarkingAll] = useState(false)
 
   // Tiempo real por Broadcast (migración 020): el aviso trae { id, module } y la
-  // notificación se lee con la sesión (RLS). Replica el filtro por módulo de la
-  // página (admin_sistemas/admin_mantenimiento solo ven lo suyo)
+  // notificación se lee con la sesión (RLS). Sin filtro por módulo: esta tabla
+  // solo guarda avisos de los tickets propios, también los de un admin
   useEffect(() => {
   return onBroadcast(supabase, `notifications:${userId}`, async (payload) => {
       const { id } = payload as { id: string }
@@ -38,12 +37,9 @@ export function NotificationsView({ initialNotifications, userId, role }: Props)
         .single()
       if (!data) return
       const row = data as Notification
-      if (role === 'admin_sistemas'      && row.module !== 'sistemas')      return
-      if (role === 'admin_mantenimiento' && row.module !== 'mantenimiento') return
-      if (role === 'admin_seguridad'     && row.module !== 'seguridad')     return
       setNotifications((prev) => prev.some((n) => n.id === row.id) ? prev : [row, ...prev])
     })
-  }, [userId, role])
+  }, [userId])
 
   async function markAllRead() {
     setMarkingAll(true)

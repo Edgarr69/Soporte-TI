@@ -27,27 +27,41 @@ type NavEntry = NavItem | NavGroup
 
 const isGroup = (e: NavEntry): e is NavGroup => 'group' in e
 
-const SISTEMAS_ITEMS: NavItem[] = [
+// Vista de usuario para cualquier admin: así pueden levantar sus propios
+// tickets sin necesitar una segunda cuenta con rol `usuario`.
+const USUARIO_GROUP: NavGroup = {
+  group: true, key: 'usuario', icon: Ticket, label: 'Usuario',
+  items: [
+    { href: '/dashboard',      icon: LayoutDashboard, label: 'Inicio'         },
+    { href: '/mis-tickets',    icon: Ticket,          label: 'Mis Tickets'    },
+    { href: '/notificaciones', icon: Bell,            label: 'Notificaciones' },
+  ],
+}
+
+const SISTEMAS_ITEMS: NavEntry[] = [
   { href: '/admin/sistemas',          icon: LayoutDashboard, label: 'Dashboard'  },
   { href: '/admin/sistemas/tickets',  icon: Monitor,         label: 'Tickets'    },
   { href: '/admin/sistemas/reportes', icon: BarChart3,       label: 'Reportes'   },
+  USUARIO_GROUP,
   { href: '/admin/usuarios',          icon: Users,           label: 'Usuarios'   },
   { href: '/admin/historial',         icon: History,         label: 'Historial', badge: true },
 ]
 
-const MANTENIMIENTO_ITEMS: NavItem[] = [
+const MANTENIMIENTO_ITEMS: NavEntry[] = [
   { href: '/admin/mantenimiento',            icon: LayoutDashboard, label: 'Dashboard'   },
   { href: '/admin/mantenimiento/tickets',    icon: Wrench,          label: 'Solicitudes' },
   { href: '/admin/mantenimiento/tecnicos',   icon: HardHat,         label: 'Técnicos'    },
   { href: '/admin/mantenimiento/catalogos',  icon: Settings,        label: 'Catálogos'   },
+  USUARIO_GROUP,
   { href: '/admin/usuarios',                 icon: Users,           label: 'Usuarios'    },
   { href: '/admin/historial',                icon: History,         label: 'Historial', badge: true },
 ]
 
-const SEGURIDAD_ITEMS: NavItem[] = [
+const SEGURIDAD_ITEMS: NavEntry[] = [
   { href: '/admin/seguridad',            icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/admin/seguridad/tickets',    icon: ClipboardList,   label: 'Reportes'  },
   { href: '/admin/seguridad/catalogos',  icon: Settings,        label: 'Catálogos' },
+  USUARIO_GROUP,
   { href: '/admin/usuarios',             icon: Users,           label: 'Usuarios'  },
   { href: '/admin/historial',            icon: History,         label: 'Historial', badge: true },
 ]
@@ -79,14 +93,7 @@ const SUPER_ITEMS: NavEntry[] = [
       { href: '/admin/seguridad/catalogos', icon: Settings,        label: 'Catálogos' },
     ],
   },
-  {
-    group: true, key: 'usuario', icon: Ticket, label: 'Usuario',
-    items: [
-      { href: '/dashboard',      icon: LayoutDashboard, label: 'Inicio'         },
-      { href: '/mis-tickets',    icon: Ticket,          label: 'Mis Tickets'    },
-      { href: '/notificaciones', icon: Bell,            label: 'Notificaciones' },
-    ],
-  },
+  USUARIO_GROUP,
   { href: '/admin/usuarios',  icon: Users,   label: 'Usuarios'  },
   { href: '/admin/historial', icon: History, label: 'Historial', badge: true },
 ]
