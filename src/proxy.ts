@@ -55,9 +55,16 @@ export async function proxy(request: NextRequest) {
 
   // Activo: solo pasa el super_admin. Sin sesión también se ve el aviso
   // (trae un botón discreto para que el super_admin inicie sesión).
+  // getClaims() solo valida la firma del JWT: tras cerrar sesión (p. ej. en
+  // otro dominio o pestaña) el token sigue siendo válido hasta 1 h aunque la
+  // sesión ya no exista. Para dejar pasar a alguien durante el bloqueo se
+  // confirma contra Supabase Auth con getUser(), que rechaza sesiones cerradas.
   if (userId) {
-    const { data: profile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
-    if (profile?.role === 'super_admin') return supabaseResponse
+    const { data: authData } = await supabase.auth.getUser()
+    if (authData?.user?.id === userId) {
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+      if (profile?.role === 'super_admin') return supabaseResponse
+    }
   }
 
   // Bloqueado: Server Actions y API reciben 503; las páginas, el aviso
