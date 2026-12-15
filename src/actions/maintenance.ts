@@ -280,6 +280,7 @@ export async function changeMaintenanceStatus(
   if (newStatus === 'terminado') {
     updates.finished_at = now
     // resolution_time_minutes lo calcula el trigger trg_maintenance_tiempos
+    // (started_at → finished_at, desde "Iniciar trabajo", migración 034)
   }
   if (newStatus === 'cancelado') {
     updates.cancelled_at  = now
