@@ -1,54 +1,46 @@
 export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
-import { AdminSeguridadList } from '@/components/seguridad/admin-seguridad-list'
+import { SegReportesPanel } from '@/components/seguridad/seg-reportes-panel'
 import { getAuthedProfile } from '@/lib/auth'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { mxDateISO } from '@/lib/fecha-reporte'
+import { SEG_STATUSES } from '@/lib/seguridad-search'
 import { NIVELES_RIESGO, type NivelRiesgo } from '@/lib/types'
 
-const PAGE_SIZE = 30
-const STATUSES = ['pendiente', 'en_revision', 'en_proceso', 'terminado', 'cancelado']
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export default async function AdminSeguridadTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; riesgo?: string; page?: string }>
+  searchParams: Promise<{ from?: string; to?: string; status?: string; riesgo?: string; q?: string }>
 }) {
   const params = await searchParams
   const { user, profile } = await getAuthedProfile()
   if (!user) redirect('/login')
   if (!profile || !['admin_seguridad', 'super_admin'].includes(profile.role)) redirect('/dashboard')
 
-  const page = Math.max(1, Number(params.page) || 1)
-  const from = (page - 1) * PAGE_SIZE
-  const to   = from + PAGE_SIZE - 1
+  // Por defecto todo el año en curso (1 de enero → hoy, hora de Tijuana)
+  const today     = mxDateISO()
+  const yearStart = today.slice(0, 4) + '-01-01'
+  let from = params.from && ISO_DATE.test(params.from) ? params.from : yearStart
+  let to   = params.to   && ISO_DATE.test(params.to)   ? params.to   : today
+  if (to > today) to = today
+  if (from > to)  from = to
 
-  // Rol ya validado — cliente de servicio para no depender de la RLS
-  // de profiles en el join con el solicitante
-  let query = createAdminClient()
-    .from('seguridad_tickets')
-    .select(`
-      id, folio, status, nivel_riesgo, category_name_snapshot,
-      department_name_snapshot, area_name_snapshot, ubicacion,
-      created_at, updated_at,
-      user:profiles!user_id(full_name, email)
-    `, { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .range(from, to)
+  const status = params.status === 'abiertos' || (params.status && SEG_STATUSES.includes(params.status))
+    ? params.status : ''
 
-  if (params.status === 'abiertos') query = query.in('status', ['pendiente', 'en_revision', 'en_proceso'])
-  else if (params.status && STATUSES.includes(params.status)) query = query.eq('status', params.status)
-  if (params.riesgo && NIVELES_RIESGO.includes(params.riesgo as NivelRiesgo)) query = query.eq('nivel_riesgo', params.riesgo)
-
-  const { data: tickets, count } = await query
-
+  // La lista la carga el panel por páginas (GET /api/seguridad/reportes)
   return (
-    <AdminSeguridadList
-      tickets={(tickets ?? []) as unknown as Parameters<typeof AdminSeguridadList>[0]['tickets']}
-      currentFilters={{ status: params.status, riesgo: params.riesgo }}
-      page={page}
-      totalPages={Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))}
-      totalCount={count ?? 0}
+    <SegReportesPanel
+      today={today}
+      initial={{
+        from,
+        to,
+        status,
+        riesgo: params.riesgo && NIVELES_RIESGO.includes(params.riesgo as NivelRiesgo) ? params.riesgo : '',
+        q:      (params.q ?? '').slice(0, 100),
+      }}
     />
   )
 }

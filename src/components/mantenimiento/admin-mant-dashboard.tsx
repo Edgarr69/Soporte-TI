@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
+import { LinkButton } from '@/components/ui/link-button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
@@ -10,9 +11,10 @@ import { NumberTicker } from '@/components/ui/number-ticker'
 import { cn } from '@/lib/utils'
 import {
   AlertCircle, CheckCircle2, Clock, List,
-  XCircle, Users, TrendingUp, Calendar, Wrench,
+  XCircle, Users, TrendingUp, Calendar, Wrench, ClipboardList,
 } from 'lucide-react'
 import { MAINTENANCE_STATUS_LABELS } from '@/lib/types'
+import { mxDateISO } from '@/lib/fecha-reporte'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 // Agregados por día calculados en SQL (migración 012) — el dashboard ya no
@@ -39,15 +41,24 @@ const STATUS_COLORS: Record<string, string> = {
   cancelado:   '#ef4444',
 }
 
-const DATE_RANGE_STORAGE_KEY = 'admin-mant-dashboard-date-range'
+const LEGACY_DATE_RANGE_STORAGE_KEY = 'admin-mant-dashboard-date-range'
 
 const AREA_PALETTE  = ['#6366f1','#818cf8','#a5b4fc','#38bdf8','#7dd3fc','#bae6fd','#34d399']
 const TEC_PALETTE   = ['#10b981','#34d399','#6ee7b7','#059669','#047857','#065f46','#064e3b']
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+// Los días vienen de SQL en hora de Tijuana — "hoy" también debe serlo
+// (toISOString es UTC y por la tarde-noche daba "mañana")
 function todayStr() {
-  return new Date().toISOString().split('T')[0]
+  return mxDateISO()
+}
+
+/** Suma días a una fecha YYYY-MM-DD sin depender de la zona horaria del navegador */
+function addDays(iso: string, days: number) {
+  const d = new Date(iso + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
 }
 
 function fmtMinutes(minutes: number | null): { value: number; unit: string } | null {
@@ -61,52 +72,22 @@ function fmtMinutes(minutes: number | null): { value: number; unit: string } | n
 export function AdminMantenimientoDashboard({ stats }: Props) {
   const { daily, byArea, byTecnico } = stats
   const today = todayStr()
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  // El panel SIEMPRE abre con todo el año en curso (1 de enero → hoy). El
+  // rango no se guarda entre visitas: un rango recordado dejaba el panel
+  // congelado en fechas viejas y ocultaba solicitudes nuevas
+  const yearStart = today.slice(0, 4) + '-01-01'
 
-  // Rango inicial: últimos 30 días — pero si el dato más reciente es más
-  // viejo que eso, abrir hasta el primer día con datos para no mostrar un
-  // dashboard vacío engañoso
-  const lastDataDay = daily[daily.length - 1]?.day
-  const defaultFrom = lastDataDay && lastDataDay < thirtyDaysAgo
-    ? (daily[0]?.day ?? thirtyDaysAgo)
-    : thirtyDaysAgo
-
-  const [fromDate, setFromDate] = useState(defaultFrom)
+  const [fromDate, setFromDate] = useState(yearStart)
   const [toDate,   setToDate]   = useState(today)
 
-  // El backend solo trae los últimos 12 meses — el primer día con datos
-  // (orden ascendente) marca el límite real para no sugerir rangos vacíos
-  const minDate = daily[0]?.day ?? defaultFrom
+  // El backend trae los últimos 12 meses — se permite ir hacia atrás hasta
+  // el primer día con datos aunque sea del año anterior
+  const minDate = daily[0]?.day && daily[0].day < yearStart ? daily[0].day : yearStart
 
-  // Restaura el último rango de fechas elegido (persiste entre visitas al panel).
-  // Se hace en un efecto — no en el estado inicial — para no desincronizar el
-  // primer render del servidor (que siempre usa los últimos 30 días) del cliente
+  // Limpia el rango que versiones anteriores guardaban en el navegador
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(DATE_RANGE_STORAGE_KEY)
-      if (!saved) return
-      const { from, to } = JSON.parse(saved) as { from?: string; to?: string }
-      if (!from || !to) return
-      const f = from < minDate ? minDate : from > today ? today : from
-      const t = to > today ? today : to < f ? f : to
-      // Si el rango guardado ya no cubre ningún día con datos, se descarta
-      // y se queda el default (que sí abre hasta donde hay datos)
-      if (!daily.some((d) => d.day >= f && d.day <= t)) return
-      setFromDate(f)
-      setToDate(t)
-    } catch {
-      // localStorage no disponible o datos corruptos — se mantiene el rango por defecto
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    try { localStorage.removeItem(LEGACY_DATE_RANGE_STORAGE_KEY) } catch { /* no disponible */ }
   }, [])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(DATE_RANGE_STORAGE_KEY, JSON.stringify({ from: fromDate, to: toDate }))
-    } catch {
-      // localStorage no disponible (modo privado, cuota llena, etc.) — no es crítico
-    }
-  }, [fromDate, toDate])
 
   function handleFromChange(val: string) {
     setFromDate(val)
@@ -151,11 +132,7 @@ export function AdminMantenimientoDashboard({ stats }: Props) {
   // ── Trend (daily) ────────────────────────────────────────────────────────
   const trendData = useMemo(() => {
     const map = new Map<string, number>()
-    const start = new Date(fromDate + 'T12:00:00')
-    const end   = new Date(toDate   + 'T12:00:00')
-    for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      map.set(d.toISOString().split('T')[0], 0)
-    }
+    for (let d = fromDate; d <= toDate; d = addDays(d, 1)) map.set(d, 0)
     filtered.forEach((d) => map.set(d.day, d.total))
     return [...map.entries()].map(([date, count]) => ({
       date: date.slice(5).replace('-', '/'),
@@ -230,6 +207,13 @@ export function AdminMantenimientoDashboard({ stats }: Props) {
             onChange={(e) => handleToChange(e.target.value)}
             className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 text-sm px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
+          <LinkButton
+            href={`/admin/mantenimiento/tickets?from=${fromDate}&to=${toDate}`}
+            className="gap-1.5 bg-indigo-600 text-white hover:bg-indigo-700"
+          >
+            <ClipboardList className="h-4 w-4" />
+            Ver solicitudes
+          </LinkButton>
         </div>
       </div>
 

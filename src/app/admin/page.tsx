@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { redirect } from 'next/navigation'
 import { homePathForRole, type Role } from '@/lib/types'
 import { getAuthedProfile } from '@/lib/auth'
+import { ModoMantenimientoControl } from '@/components/admin/modo-mantenimiento-control'
 import {
   getCachedSistemasStats,
   getCachedMantenimientoStats,
@@ -17,7 +18,7 @@ import {
 } from '@/components/admin/general-overview'
 
 export default async function AdminRootPage() {
-  const { user, profile } = await getAuthedProfile()
+  const { supabase, user, profile } = await getAuthedProfile()
   if (!user) redirect('/login')
 
   const role = (profile?.role ?? 'usuario') as Role
@@ -27,11 +28,12 @@ export default async function AdminRootPage() {
     redirect(homePathForRole(role))
   }
 
-  const [sistemas, mant, seguridad, open] = await Promise.all([
+  const [sistemas, mant, seguridad, open, { data: estado }] = await Promise.all([
     getCachedSistemasStats(),
     getCachedMantenimientoStats(),
     getCachedSeguridadStats(),
     getCachedGeneralOpenItems(),
+    supabase.from('sistema_estado').select('mantenimiento').maybeSingle(),
   ])
 
   // Mantenimiento viene agregado por día (últimos 12 meses) — sumar todo
@@ -56,6 +58,9 @@ export default async function AdminRootPage() {
   const avg = (v: number | null) => (v === null || v === undefined ? null : Math.round(Number(v)))
 
   return (
+    <>
+    {/* Activo: la franja roja del layout admin trae el botón para desactivar */}
+    {!estado?.mantenimiento && <ModoMantenimientoControl activo={false} />}
     <GeneralOverview
       sistemas={{
         total: n(s.total),
@@ -83,5 +88,6 @@ export default async function AdminRootPage() {
       openMantenimiento={open.mantenimiento as unknown as OpenMantItem[]}
       openSeguridad={(seguridad.openTickets as unknown as OpenSeguridadItem[]).slice(0, 5)}
     />
+    </>
   )
 }

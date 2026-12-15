@@ -271,20 +271,15 @@ export async function changeMaintenanceStatus(
     }
     if (options?.fecha_termino_estimada)
       updates.fecha_termino_estimada = options.fecha_termino_estimada
-    const diffMin = Math.round(
-      (Date.now() - new Date(ticket.created_at).getTime()) / 60000
-    )
-    updates.assignment_time_minutes = diffMin
+    // assignment_time_minutes lo calcula el trigger trg_maintenance_tiempos
+    // (solo horario laboral 06:00–16:00 Tijuana, migración 026)
   }
   if (newStatus === 'en_proceso') {
     updates.started_at = now
   }
   if (newStatus === 'terminado') {
     updates.finished_at = now
-    const diffMin = Math.round(
-      (Date.now() - new Date(ticket.created_at).getTime()) / 60000
-    )
-    updates.resolution_time_minutes = diffMin
+    // resolution_time_minutes lo calcula el trigger trg_maintenance_tiempos
   }
   if (newStatus === 'cancelado') {
     updates.cancelled_at  = now
@@ -481,6 +476,7 @@ export async function cancelMaintenanceTicket(ticketId: string, reason?: string)
 
   revalidatePath('/mis-tickets')
   revalidatePath(`/mantenimiento/${ticketId}`)
+  revalidateTag('admin-mantenimiento-tickets', {})
   return { success: true }
 }
 
@@ -769,6 +765,7 @@ export async function reassignTecnico(
   }
 
   revalidatePath(`/admin/mantenimiento/tickets/${ticketId}`)
+  revalidateTag('admin-mantenimiento-tickets', {})
   return {}
 }
 

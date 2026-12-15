@@ -6,6 +6,7 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import type { Role } from '@/lib/types'
 import { createAdminNotification } from '@/actions/admin-notifications'
 import { isOtroDepartment } from '@/lib/utils'
+import { USERS_ADMIN_ROLES, VISIBLE_ROLES } from '@/lib/users-search'
 
 // ─── Crear usuario (solo super_admin o admin_sistemas) ────
 
@@ -176,6 +177,91 @@ export async function updateUserRole(targetUserId: string, newRole: Role) {
   revalidatePath('/admin/usuarios')
   revalidateTag('technicians', {})
   return { success: true }
+}
+
+// ─── Corregir perfil de un usuario ────────────────────────
+// Para cuando el usuario capturó mal su departamento o encargado. Lo puede
+// hacer el super_admin con cualquiera y cada admin con los roles que ve en
+// /admin/usuarios (VISIBLE_ROLES). Los tickets ya creados conservan su
+// propia copia del departamento; esto aplica a lo nuevo.
+
+export async function updateUserProfile(targetUserId: string, data: {
+  full_name: string
+  department_id: string
+  department_other?: string
+  encargado_nombre: string
+}) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'No autenticado' }
+
+  const { data: adminProfile } = await supabase
+    .from('profiles').select('role, full_name, email').eq('id', user.id).single()
+  if (!adminProfile || !USERS_ADMIN_ROLES.includes(adminProfile.role))
+    return { error: 'Sin permiso' }
+
+  const fullName  = data.full_name?.trim().slice(0, 100) ?? ''
+  const encargado = data.encargado_nombre?.trim().slice(0, 100) ?? ''
+  if (!fullName)  return { error: 'El nombre es obligatorio' }
+  if (!encargado) return { error: 'El encargado es obligatorio' }
+  if (!data.department_id) return { error: 'El departamento es obligatorio' }
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: 'Configuración de servidor incompleta' }
+  const adminSupabase = createAdminClient()
+
+  const [{ data: target }, { data: dept }] = await Promise.all([
+    adminSupabase.from('profiles').select('role, full_name, email').eq('id', targetUserId).single(),
+    adminSupabase.from('departments').select('name').eq('id', data.department_id).single(),
+  ])
+  if (!target) return { error: 'Usuario no encontrado' }
+  if (!(VISIBLE_ROLES[adminProfile.role] ?? []).includes(target.role))
+    return { error: 'Sin permiso para editar a ese usuario' }
+  if (!dept) return { error: 'Departamento no válido' }
+
+  // Departamento "Otro": exige el texto libre; si no es "Otro" se limpia
+  const deptIsOtro = isOtroDepartment(dept.name)
+  const deptOther  = data.department_other?.trim().slice(0, 100) ?? ''
+  if (deptIsOtro && !deptOther) return { error: 'Escribe cuál departamento' }
+
+  const { error } = await adminSupabase
+    .from('profiles')
+    .update({
+      full_name:             fullName,
+      department_id:         data.department_id,
+      department_other:      deptIsOtro ? deptOther : null,
+      encargado_nombre:      encargado,
+      // Con todo capturado ya no necesita la pantalla "completar perfil"
+      first_login_completed: true,
+    })
+    .eq('id', targetUserId)
+  if (error) return { error: 'No se pudo actualizar el perfil' }
+
+  const actorName  = adminProfile.full_name ?? adminProfile.email ?? 'Admin'
+  const targetName = fullName || target.email
+  await createAdminNotification({
+    title:      'Perfil de usuario corregido',
+    message:    `${actorName} actualizó el perfil de ${targetName}: ${deptIsOtro ? deptOther : dept.name} · encargado ${encargado}`,
+    type:       'user_profile_updated',
+    module:     'global',
+    actorId:    user.id,
+    actorName,
+    targetId:   targetUserId,
+    targetType: 'user',
+  })
+
+  revalidatePath('/admin/usuarios')
+  revalidateTag('technicians', {})
+  return {
+    success: true,
+    profile: {
+      full_name:             fullName,
+      department_id:         data.department_id,
+      department:            { name: dept.name },
+      department_other:      deptIsOtro ? deptOther : null,
+      encargado_nombre:      encargado,
+      first_login_completed: true,
+    },
+  }
 }
 
 // ─── Eliminar usuario ──────────────────────────────────────

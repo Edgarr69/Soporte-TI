@@ -14,6 +14,7 @@ import {
   createMachineSubcategory, updateMachineSubcategory, deleteMachineSubcategory,
   setDepartmentManager, setDepartmentAllowedTypes,
 } from '@/actions/catalogs'
+import { CalendarioPanel, type DiaCalendario } from '@/components/mantenimiento/calendario-panel'
 import { toast } from 'sonner'
 import { Plus, Pencil, Check, X, Trash2, HardHat, Wrench, ChevronRight } from 'lucide-react'
 
@@ -30,9 +31,11 @@ interface Props {
   departments:    Department[]
   managers:       Manager[]
   subcategories:  Subcategory[]
+  calendario:     DiaCalendario[]
+  today:          string
 }
 
-export function CatalogsView({ areas, generalCats, maqCats, departments, managers, subcategories }: Props) {
+export function CatalogsView({ areas, generalCats, maqCats, departments, managers, subcategories, calendario, today }: Props) {
   const router = useRouter()
 
   return (
@@ -45,6 +48,7 @@ export function CatalogsView({ areas, generalCats, maqCats, departments, manager
           <TabsTrigger value="cats-maq">Categorías Maquinaria</TabsTrigger>
           <TabsTrigger value="managers">Encargados</TabsTrigger>
           <TabsTrigger value="restrictions">Restricciones</TabsTrigger>
+          <TabsTrigger value="calendario">Calendario laboral</TabsTrigger>
         </TabsList>
 
         <TabsContent value="areas" className="mt-4">
@@ -61,6 +65,9 @@ export function CatalogsView({ areas, generalCats, maqCats, departments, manager
         </TabsContent>
         <TabsContent value="restrictions" className="mt-4">
           <DeptRestrictionsPanel departments={departments} onSaved={() => router.refresh()} />
+        </TabsContent>
+        <TabsContent value="calendario" className="mt-4">
+          <CalendarioPanel dias={calendario} today={today} onSaved={() => router.refresh()} />
         </TabsContent>
       </Tabs>
     </div>

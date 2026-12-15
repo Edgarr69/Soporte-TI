@@ -493,6 +493,7 @@ export interface NewMaintenanceTicketFormData {
 export type AdminNotificationType =
   | 'user_created'
   | 'user_role_changed'
+  | 'user_profile_updated'
   | 'ticket_created'
   | 'ticket_status_changed'
   | 'ticket_closed'

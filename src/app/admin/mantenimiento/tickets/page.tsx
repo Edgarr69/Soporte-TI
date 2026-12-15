@@ -1,50 +1,44 @@
 export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
-import { AdminMaintenanceList } from '@/components/mantenimiento/admin-maintenance-list'
+import { MantSolicitudesPanel } from '@/components/mantenimiento/mant-solicitudes-panel'
 import { getAuthedProfile } from '@/lib/auth'
+import { mxDateISO } from '@/lib/fecha-reporte'
 
-const PAGE_SIZE = 30
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const STATUSES = ['pendiente', 'en_revision', 'asignado', 'en_proceso', 'terminado', 'cancelado']
+const TYPES    = ['general', 'maquinaria']
 
 export default async function AdminMaintenanceTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; type?: string; page?: string }>
+  searchParams: Promise<{ from?: string; to?: string; status?: string; type?: string; q?: string }>
 }) {
   const params = await searchParams
-  const { supabase, user, profile } = await getAuthedProfile()
+  const { user, profile } = await getAuthedProfile()
   if (!user) redirect('/login')
 
   if (!profile || !['admin_mantenimiento', 'super_admin'].includes(profile.role))
     redirect('/dashboard')
 
-  const page = Math.max(1, Number(params.page) || 1)
-  const from = (page - 1) * PAGE_SIZE
-  const to   = from + PAGE_SIZE - 1
-
-  let query = supabase
-    .from('maintenance_tickets')
-    .select(`
-      id, folio, type, status, servicio, descripcion,
-      department_name_snapshot, area_name_snapshot, encargado_nombre,
-      tecnico_nombre_snapshot, fecha_solicitud, created_at, updated_at, seguridad_ticket_id,
-      user:profiles!user_id(full_name, email)
-    `, { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .range(from, to)
-
-  if (params.status) query = query.eq('status', params.status)
-  if (params.type)   query = query.eq('type', params.type)
-
-  const { data: tickets, count } = await query
+  // Por defecto todo el año en curso (1 de enero → hoy, hora de Tijuana)
+  const today     = mxDateISO()
+  const yearStart = today.slice(0, 4) + '-01-01'
+  let from = params.from && ISO_DATE.test(params.from) ? params.from : yearStart
+  let to   = params.to   && ISO_DATE.test(params.to)   ? params.to   : today
+  if (to > today) to = today
+  if (from > to)  from = to
 
   return (
-    <AdminMaintenanceList
-      tickets={(tickets ?? []) as unknown as Parameters<typeof AdminMaintenanceList>[0]['tickets']}
-      currentFilters={params}
-      page={page}
-      totalPages={Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))}
-      totalCount={count ?? 0}
+    <MantSolicitudesPanel
+      today={today}
+      initial={{
+        from,
+        to,
+        status: params.status && STATUSES.includes(params.status) ? params.status : '',
+        type:   params.type   && TYPES.includes(params.type)       ? params.type   : '',
+        q:      (params.q ?? '').slice(0, 100),
+      }}
     />
   )
 }

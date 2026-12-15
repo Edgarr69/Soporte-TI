@@ -61,10 +61,14 @@ interface Props {
   currentUserId: string
   currentUserName: string
   isReopened?: boolean
+  /** Solo el dueño puede cancelar; el técnico asignado entra en modo consulta */
+  isOwner?: boolean
+  backHref?: string
 }
 
 export function MaintenanceDetail({
   ticket, statusHistory, comments, currentUserId, currentUserName, isReopened = false,
+  isOwner = true, backHref = '/mis-tickets',
 }: Props) {
   const router = useRouter()
   const [commentBody, setCommentBody]     = useState('')
@@ -97,7 +101,7 @@ export function MaintenanceDetail({
     })
   }, [ticket.id, currentUserId])
 
-  const canCancel = ticket.status === 'pendiente'
+  const canCancel = isOwner && ticket.status === 'pendiente'
 
   async function submitComment() {
     const body = commentBody.trim()
@@ -138,7 +142,7 @@ export function MaintenanceDetail({
     <div className="space-y-6">
       {/* Encabezado */}
       <div className="flex items-center gap-3">
-        <LinkButton href="/mis-tickets" variant="ghost" size="icon" className="-ml-2">
+        <LinkButton href={backHref} variant="ghost" size="icon" className="-ml-2">
           <ArrowLeft className="h-4 w-4" />
         </LinkButton>
         <div className="flex-1 min-w-0">

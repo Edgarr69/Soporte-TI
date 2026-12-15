@@ -48,7 +48,6 @@ export async function syncSeguridadFromMaintenance(params: {
     Object.assign(updates, {
       status:                    'terminado',
       finished_at:               now,
-      resolution_time_minutes:   Math.round((Date.now() - new Date(seg.created_at).getTime()) / 60000),
       resolved_by_mantenimiento: true,
       acciones_correctivas:      seg.acciones_correctivas?.trim()
                                    ? `${seg.acciones_correctivas.trim()}\n\n${nota}`
@@ -72,7 +71,6 @@ export async function syncSeguridadFromMaintenance(params: {
       Object.assign(updates, {
         status:                    'en_proceso',
         finished_at:               null,
-        resolution_time_minutes:   null,
         resolved_by_mantenimiento: false,
       })
     }

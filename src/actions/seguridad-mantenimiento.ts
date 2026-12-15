@@ -6,6 +6,7 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import type { MaintenanceType } from '@/lib/types'
 import { NIVEL_RIESGO_LABELS, type NivelRiesgo } from '@/lib/types'
 import { createAdminNotification } from '@/actions/admin-notifications'
+import { todayISO } from '@/lib/fecha-reporte'
 
 const SEG_ADMINS  = ['admin_seguridad', 'super_admin']
 const MANT_ADMINS = ['admin_mantenimiento', 'super_admin']
@@ -205,7 +206,7 @@ export async function respondMantenimientoSupport(
     seg.descripcion,
   ].filter(Boolean).join('\n')
 
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())
+  const today = todayISO()
   const { data: mt, error: insErr } = await db
     .from('maintenance_tickets')
     .insert({

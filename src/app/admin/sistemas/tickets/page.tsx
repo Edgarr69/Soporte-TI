@@ -1,57 +1,42 @@
 export const dynamic = 'force-dynamic'
 
 import { redirect } from 'next/navigation'
-import { AdminTicketList } from '@/components/admin/admin-ticket-list'
+import { SisTicketsPanel } from '@/components/admin/sis-tickets-panel'
 import { getAuthedProfile } from '@/lib/auth'
+import { mxDateISO } from '@/lib/fecha-reporte'
+import { SIS_PRIORITIES, SIS_STATUSES } from '@/lib/sistemas-search'
 
-const PAGE_SIZE = 30
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export default async function AdminTicketsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; priority?: string; page?: string }>
+  searchParams: Promise<{ from?: string; to?: string; status?: string; priority?: string; q?: string }>
 }) {
   const params = await searchParams
-  const { supabase, user, profile } = await getAuthedProfile()
+  const { user, profile } = await getAuthedProfile()
   if (!user) redirect('/login')
   if (!profile || !['admin_sistemas', 'super_admin'].includes(profile.role)) redirect('/dashboard')
 
-  const page = Math.max(1, Number(params.page) || 1)
-  const from = (page - 1) * PAGE_SIZE
-  const to   = from + PAGE_SIZE - 1
+  // Por defecto todo el año en curso (1 de enero → hoy, hora de Tijuana)
+  const today     = mxDateISO()
+  const yearStart = today.slice(0, 4) + '-01-01'
+  let from = params.from && ISO_DATE.test(params.from) ? params.from : yearStart
+  let to   = params.to   && ISO_DATE.test(params.to)   ? params.to   : today
+  if (to > today) to = today
+  if (from > to)  from = to
 
-  let query = supabase
-    .from('tickets')
-    .select(`
-      id, folio, status, priority, description, is_reopened,
-      created_at,
-      ticket_categories(name),
-      ticket_subcategories(name),
-      user:profiles(full_name, email),
-      department:departments(name)
-    `, { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .range(from, to)
-
-  if (params.status)   query = query.eq('status', params.status)
-  if (params.priority) query = query.eq('priority', params.priority)
-
-  const { data: tickets, count } = await query
-
+  // La lista la carga el panel por páginas (GET /api/sistemas/tickets)
   return (
-    <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Todos los tickets</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-          {count ?? 0} tickets en total
-        </p>
-      </div>
-      <AdminTicketList
-        tickets={(tickets ?? []) as unknown as Parameters<typeof AdminTicketList>[0]['tickets']}
-        currentFilters={{ status: params.status, priority: params.priority }}
-        page={page}
-        totalPages={Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE))}
-      />
-    </div>
+    <SisTicketsPanel
+      today={today}
+      initial={{
+        from,
+        to,
+        status:   params.status   && SIS_STATUSES.includes(params.status)     ? params.status   : '',
+        priority: params.priority && SIS_PRIORITIES.includes(params.priority) ? params.priority : '',
+        q:        (params.q ?? '').slice(0, 100),
+      }}
+    />
   )
 }

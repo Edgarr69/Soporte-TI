@@ -25,6 +25,7 @@ export const MODULE_COLORS: Record<string, string> = {
 const ADMIN_TYPE_LABELS: Record<AdminNotificationType, string> = {
   user_created:               'Usuario creado',
   user_role_changed:          'Rol de usuario actualizado',
+  user_profile_updated:       'Perfil de usuario corregido',
   ticket_created:             'Ticket creado',
   ticket_status_changed:      'Estado de ticket actualizado',
   ticket_closed:              'Ticket cerrado',

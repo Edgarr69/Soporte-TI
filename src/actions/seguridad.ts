@@ -35,10 +35,6 @@ async function getAdmin(supabase: Supa) {
   return { user, profile, name: profile.full_name ?? profile.email ?? 'Admin' }
 }
 
-function minutesSince(iso: string) {
-  return Math.round((Date.now() - new Date(iso).getTime()) / 60000)
-}
-
 function revalidateTicket(ticketId: string) {
   revalidatePath('/admin/seguridad/tickets')
   revalidatePath(`/admin/seguridad/tickets/${ticketId}`)
@@ -224,7 +220,6 @@ export async function changeSeguridadStatus(
 
   if (newStatus === 'en_revision' && !ticket.reviewed_at) {
     updates.reviewed_at            = now
-    updates.first_response_minutes = minutesSince(ticket.created_at)
   }
   if (newStatus === 'en_proceso') updates.started_at = now
   if (newStatus === 'terminado') {
@@ -232,7 +227,8 @@ export async function changeSeguridadStatus(
       return { error: 'Registra las acciones correctivas antes de marcar como atendido' }
     if (acciones) updates.acciones_correctivas = acciones
     updates.finished_at             = now
-    updates.resolution_time_minutes = minutesSince(ticket.created_at)
+    // first_response_minutes y resolution_time_minutes los calcula el trigger
+    // trg_seguridad_tiempos en horario laboral (migración 031)
   }
   if (newStatus === 'cancelado') {
     updates.cancelled_at  = now
@@ -243,7 +239,6 @@ export async function changeSeguridadStatus(
     updates.finished_at             = null
     updates.cancelled_at            = null
     updates.cancel_reason           = null
-    updates.resolution_time_minutes = null
     // Si lo había cerrado Mantenimiento, Seguridad recupera el control
     // (maintenance_ticket_id se conserva como referencia)
     if (ticket.resolved_by_mantenimiento) {

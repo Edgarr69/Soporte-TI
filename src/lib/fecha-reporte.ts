@@ -1,12 +1,15 @@
 // Fecha de reporte/solicitud: se permite registrar con hasta 15 días de atraso
 // en los tres módulos (Sistemas, Mantenimiento, Seguridad e Higiene).
-// Todas las fechas se calculan en hora de México (toISOString es UTC y
-// después de las 6 pm daba "mañana").
+// Todas las fechas se calculan en hora de Tijuana, B.C. (toISOString es UTC
+// y por la tarde-noche daba "mañana").
+
+/** Zona horaria de la planta (Tijuana, B.C. — incluye horario de verano) */
+export const APP_TIMEZONE = 'America/Tijuana'
 
 export const MAX_DIAS_ATRAS = 15
 
 export function mxDateISO(d: Date = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(d)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIMEZONE }).format(d)
 }
 
 export function todayISO() {

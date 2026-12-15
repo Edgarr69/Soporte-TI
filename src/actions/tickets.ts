@@ -122,7 +122,7 @@ export async function changeTicketStatus(
 
   const { data: ticket } = await supabase
     .from('tickets')
-    .select('status, user_id, folio, first_response_at, created_at, reopen_count')
+    .select('status, user_id, folio, first_response_at, resolved_at, created_at, reopen_count')
     .eq('id', ticketId)
     .single()
   if (!ticket) return { error: 'Ticket no encontrado' }
@@ -133,21 +133,15 @@ export async function changeTicketStatus(
   const now = new Date().toISOString()
   const updates: Record<string, unknown> = { status: newStatus }
 
-  // Primera respuesta
+  // first_response_time_minutes y resolution_time_minutes los calcula el
+  // trigger trg_tickets_tiempos en horario laboral (migración 032)
   if (!ticket.first_response_at && newStatus === 'en_proceso') {
     updates.first_response_at = now
-    const diffMin = Math.round(
-      (Date.now() - new Date(ticket.created_at).getTime()) / 60000
-    )
-    updates.first_response_time_minutes = diffMin
   }
 
-  if (newStatus === 'resuelto' || newStatus === 'cerrado') {
+  // Al cerrar un ticket ya resuelto se conserva la hora en que se resolvió
+  if (newStatus === 'resuelto' || (newStatus === 'cerrado' && !ticket.resolved_at)) {
     updates.resolved_at = now
-    const diffMin = Math.round(
-      (Date.now() - new Date(ticket.created_at).getTime()) / 60000
-    )
-    updates.resolution_time_minutes = diffMin
   }
 
   if (newStatus === 'cerrado') {

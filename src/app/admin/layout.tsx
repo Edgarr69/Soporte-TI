@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { AppSidebar } from '@/components/shared/app-sidebar'
 import { TopBar } from '@/components/shared/top-bar'
 import { SeguridadRequestsModal } from '@/components/mantenimiento/seguridad-requests-modal'
+import { ModoMantenimientoControl } from '@/components/admin/modo-mantenimiento-control'
 import { getAuthedProfile } from '@/lib/auth'
 import { getPendingMantRequests } from '@/lib/seguridad-requests'
 import { isAdminAny, type Role } from '@/lib/types'
@@ -16,9 +17,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const role = profile.role as Role
   const canSeeSegRequests = role === 'admin_mantenimiento' || role === 'super_admin'
 
-  const [{ data: adminUnreadData }, segRequests] = await Promise.all([
+  const isSuper = role === 'super_admin'
+  const [{ data: adminUnreadData }, segRequests, { data: estado }] = await Promise.all([
     supabase.rpc('get_admin_unread_count'),
     canSeeSegRequests ? getPendingMantRequests() : Promise.resolve([]),
+    // Solo el super_admin llega aquí con el modo mantenimiento activo (proxy)
+    isSuper ? supabase.from('sistema_estado').select('mantenimiento').maybeSingle() : Promise.resolve({ data: null }),
   ])
   const adminUnread = (adminUnreadData as number | null) ?? 0
 
@@ -35,6 +39,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           userId={user.id}
           role={role}
         />
+        {isSuper && estado?.mantenimiento && <ModoMantenimientoControl activo />}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 pb-20 sm:pb-8 flex flex-col">
           {children}
         </main>

@@ -54,10 +54,12 @@ export async function deleteTicket(module: TicketModule, ticketId: string) {
   if (module === 'sistemas') {
     revalidatePath('/admin/sistemas/tickets')
     revalidatePath('/admin/sistemas')
+    revalidateTag('admin-sistemas-tickets', {})
   } else if (module === 'mantenimiento') {
     revalidatePath('/admin/mantenimiento/tickets')
     revalidatePath('/admin/mantenimiento')
     revalidatePath('/tecnico')
+    revalidateTag('admin-mantenimiento-tickets', {})
   } else {
     revalidatePath('/admin/seguridad/tickets')
     revalidatePath('/admin/seguridad')

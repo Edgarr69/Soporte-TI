@@ -22,9 +22,12 @@ export default async function MantenimientoDetailPage({
     .eq('id', id)
     .single()
 
-  // Solo el dueño del ticket puede acceder — admins usan /admin/mantenimiento/tickets/[id]
-  const isAdmin = ['admin_mantenimiento', 'super_admin'].includes(profile.role)
-  if (!ticket || (ticket.user_id !== user.id && !isAdmin)) notFound()
+  // Acceso: dueño del ticket, técnico asignado (llega desde /tecnico) o admin
+  // — los admins normalmente usan /admin/mantenimiento/tickets/[id]
+  const isAdmin   = ['admin_mantenimiento', 'super_admin'].includes(profile.role)
+  const isOwner   = ticket?.user_id === user.id
+  const isTecnico = !!ticket && ticket.tecnico_id === user.id
+  if (!ticket || (!isOwner && !isTecnico && !isAdmin)) notFound()
 
   const [{ data: statusHistory }, { data: comments }] =
     await Promise.all([
@@ -65,6 +68,8 @@ export default async function MantenimientoDetailPage({
         currentUserId={user.id}
         currentUserName={profile?.full_name ?? user.email ?? ''}
         isReopened={isReopened}
+        isOwner={isOwner}
+        backHref={isTecnico && !isOwner ? '/tecnico' : '/mis-tickets'}
       />
     </main>
   )

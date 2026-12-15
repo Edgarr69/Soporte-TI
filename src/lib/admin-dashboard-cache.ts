@@ -98,10 +98,26 @@ export const getCachedMantenimientoStats = unstable_cache(
     ] as const) {
       if (res.error) console.error(`[getCachedMantenimientoStats] ${fn}:`, res.error.message)
     }
+    // bigint puede llegar como string según el driver — sin normalizar, las
+    // sumas del cliente concatenarían texto ("1" + "2" = "12")
+    const n = (v: unknown) => Number(v ?? 0) || 0
+    const daily = ((dailyRes.data ?? []) as Record<string, unknown>[]).map((r): MantDailyRow => ({
+      day:          String(r.day),
+      total:        n(r.total),
+      pendiente:    n(r.pendiente),   en_revision: n(r.en_revision), asignado:  n(r.asignado),
+      en_proceso:   n(r.en_proceso),  terminado:   n(r.terminado),   cancelado: n(r.cancelado),
+      general:      n(r.general),     maquinaria:  n(r.maquinaria),
+      assign_sum:   n(r.assign_sum),  assign_count: n(r.assign_count),
+      resol_sum:    n(r.resol_sum),   resol_count:  n(r.resol_count),
+    }))
+    const toDim = (rows: unknown) =>
+      ((rows ?? []) as Record<string, unknown>[]).map((r): MantDayDimRow => ({
+        day: String(r.day), name: String(r.name), total: n(r.total),
+      }))
     return {
-      daily:     (dailyRes.data ?? []) as MantDailyRow[],
-      byArea:    (areaRes.data ?? []) as MantDayDimRow[],
-      byTecnico: (tecnicoRes.data ?? []) as MantDayDimRow[],
+      daily,
+      byArea:    toDim(areaRes.data),
+      byTecnico: toDim(tecnicoRes.data),
     }
   },
   ['admin-mantenimiento-stats'],
