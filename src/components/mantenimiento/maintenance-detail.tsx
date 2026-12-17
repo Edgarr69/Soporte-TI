@@ -64,11 +64,13 @@ interface Props {
   /** Solo el dueño puede cancelar; el técnico asignado entra en modo consulta */
   isOwner?: boolean
   backHref?: string
+  /** Fotos de la solicitud (signed URLs); solo se mandan al técnico asignado */
+  imagenes?: { id: string; file_name: string; url: string }[]
 }
 
 export function MaintenanceDetail({
   ticket, statusHistory, comments, currentUserId, currentUserName, isReopened = false,
-  isOwner = true, backHref = '/mis-tickets',
+  isOwner = true, backHref = '/mis-tickets', imagenes = [],
 }: Props) {
   const router = useRouter()
   const [commentBody, setCommentBody]     = useState('')
@@ -244,6 +246,26 @@ export function MaintenanceDetail({
               </div>
             </CardContent>
           </Card>
+
+          {/* Fotos (solo técnico asignado) */}
+          {imagenes.length > 0 && (
+            <Card className="border-zinc-200 dark:border-zinc-800">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm">Fotos</CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {imagenes.map((img) => (
+                    <a key={img.id} href={img.url} target="_blank" rel="noopener noreferrer"
+                       className="block overflow-hidden rounded-md border border-zinc-200 dark:border-zinc-800 hover:opacity-90">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={img.url} alt={img.file_name} className="h-32 w-full object-cover" />
+                    </a>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Motivo de cancelación */}
           {ticket.cancel_reason && (

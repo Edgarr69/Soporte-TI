@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { redirect, notFound } from 'next/navigation'
 import { MaintenanceDetail } from '@/components/mantenimiento/maintenance-detail'
 import { getAuthedProfile } from '@/lib/auth'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export default async function MantenimientoDetailPage({
   params,
@@ -44,6 +45,31 @@ export default async function MantenimientoDetailPage({
         .order('created_at', { ascending: true }),
     ])
 
+  // Fotos de la solicitud para el técnico asignado. El bucket es privado y el
+  // técnico no tiene RLS sobre maintenance_evidencias: se leen con service
+  // role (ya se validó arriba que es el técnico) y se firman por 1 h
+  let imagenes: { id: string; file_name: string; url: string }[] = []
+  if (isTecnico) {
+    const admin = createAdminClient()
+    const { data: evid } = await admin
+      .from('maintenance_evidencias')
+      .select('id, file_name, file_path')
+      .eq('ticket_id', id)
+      .eq('type', 'evidencia')
+      .like('mime_type', 'image/%')
+      .order('created_at', { ascending: true })
+      .limit(50)
+    if (evid && evid.length > 0) {
+      const { data: signed } = await admin.storage
+        .from('maintenance-docs')
+        .createSignedUrls(evid.map((e) => e.file_path), 3600)
+      const urlByPath = new Map((signed ?? []).filter((s) => s.signedUrl && s.path).map((s) => [s.path as string, s.signedUrl]))
+      imagenes = evid
+        .filter((e) => urlByPath.has(e.file_path))
+        .map((e) => ({ id: e.id, file_name: e.file_name, url: urlByPath.get(e.file_path)! }))
+    }
+  }
+
   const history = statusHistory ?? []
   const lastEntry = history[history.length - 1]
   const isReopened = ticket.status === 'pendiente' &&
@@ -69,6 +95,7 @@ export default async function MantenimientoDetailPage({
         currentUserName={profile?.full_name ?? user.email ?? ''}
         isReopened={isReopened}
         isOwner={isOwner}
+        imagenes={imagenes}
         backHref={isTecnico && !isOwner ? '/tecnico' : '/mis-tickets'}
       />
     </main>
